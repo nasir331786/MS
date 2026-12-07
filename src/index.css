@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", "Noto Naskh Arabic", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Naskh Arabic", system-ui, -apple-system, sans-serif;
+  --font-arabic: "Noto Naskh Arabic", "Cormorant Garamond", serif;
+  --color-obsidian: #0F0E0D;
+  --color-ivory: #FAF7F2;
+  --color-ivory-warm: #F3EDE2;
+  --color-champagne: #C2A477;
+  --color-champagne-deep: #9C7E52;
+  --color-ink: #1C1917;
+  --color-taupe: #6B6257;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FAF7F2;
+    color: #141210;
+  }
+
+  html[dir="rtl"] body {
+    font-family: "Noto Naskh Arabic", "Plus Jakarta Sans", sans-serif;
+  }
+
+  html[dir="rtl"] .font-serif {
+    font-family: "Noto Naskh Arabic", "Cormorant Garamond", serif;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid #C2A477;
+    outline-offset: 2px;
+  }
+}
+
+@keyframes subtle-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes maison-slow-pan {
+  from {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.055) translate3d(-1.2%, -0.6%, 0);
+  }
+}
+
+.animate-atelier-in {
+  animation: subtle-fade-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-maison-pan {
+  animation: maison-slow-pan 24s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-atelier-in,
+  .animate-maison-pan {
+    animation: none;
+  }
+}

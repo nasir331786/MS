@@ -1,0 +1,6 @@
+{
+  "name": "MAISON SHAMIMA — The Art of Modest Couture",
+  "description": "International luxury abaya couture house specialising in hand-beaded abayas, crystal lace abayas, collar & coat abayas, bridal abayas, and bespoke couture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
