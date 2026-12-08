@@ -78,10 +78,20 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   useEffect(() => {
-    fetch("/api/admin/auth/status")
-      .then((r) => r.json())
-      .then(setAuthStatus)
-      .catch(() => {});
+    fetch("/api/admin/auth/status", { headers: { Accept: "application/json" } })
+      .then(async (r) => {
+        if (!r.ok || !(r.headers.get("content-type") || "").includes("application/json")) {
+          throw new Error(`Admin API unreachable (HTTP ${r.status}).`);
+        }
+        return r.json();
+      })
+      .then((data) => {
+        setAuthErr(null);
+        setAuthStatus(data);
+      })
+      .catch((err) => {
+        setAuthErr((err as Error).message || "Unable to connect to Admin API.");
+      });
   }, []);
 
   const authFetch = useCallback(
@@ -139,8 +149,10 @@ export const AdminDashboardPage: React.FC = () => {
         const stRes = await authFetch("/api/admin/staff");
         if (stRes.ok) setStaff(await stRes.json());
       }
-    } catch {
-      // Handled by authFetch
+    } catch (err) {
+      if ((err as Error).message !== "Session expired") {
+        notify((err as Error).message || "Failed to load admin atelier data.");
+      }
     }
   }, [token, authFetch, adminUser?.role]);
 
@@ -152,20 +164,29 @@ export const AdminDashboardPage: React.FC = () => {
     e.preventDefault();
     setAuthErr(null);
     const endpoint = authStatus?.configured ? "/api/admin/auth/login" : "/api/admin/auth/setup";
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: loginEmail, password: loginPassword }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setAuthErr(data.error || "Authentication failed.");
-      return;
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+      });
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        setAuthErr(`Admin API error (HTTP ${res.status}). Check serverless deployment.`);
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthErr(data.error || "Authentication failed.");
+        return;
+      }
+      setToken(data.token);
+      setAdminUser(data.admin);
+      setLoginPassword("");
+      setAuthStatus({ configured: true, hasEnvPassword: Boolean(authStatus?.hasEnvPassword) });
+    } catch (err) {
+      setAuthErr((err as Error).message || "Network error during authentication.");
     }
-    setToken(data.token);
-    setAdminUser(data.admin);
-    setLoginPassword("");
-    setAuthStatus({ configured: true, hasEnvPassword: Boolean(authStatus?.hasEnvPassword) });
   }
 
   async function handleFileUpload(file: File, onUrl: (url: string) => void): Promise<void> {

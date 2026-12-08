@@ -6,7 +6,7 @@ import { SafeImage } from "../components/SafeImage";
 import { ProductCard } from "../components/ProductCard";
 
 export const CampaignsIndexPage: React.FC = () => {
-  const { storefront, localize, localizePath } = useStore();
+  const { storefront, loading, error, refreshStorefront, localize, localizePath } = useStore();
   const campaigns = storefront?.collectionCampaigns || [];
   const products = storefront?.products || [];
 
@@ -27,7 +27,21 @@ export const CampaignsIndexPage: React.FC = () => {
       </section>
 
       <section className="max-w-[1440px] mx-auto px-4 sm:px-8 py-14 sm:py-20 space-y-14">
-        {campaigns.map((camp, idx) => {
+        {loading && !storefront ? (
+          <div className="h-[360px] bg-[#F3EDE2] animate-pulse" />
+        ) : error || !storefront ? (
+          <div className="py-16 px-6 text-center space-y-4 bg-white border border-[#141210]/10 max-w-xl mx-auto">
+            <p className="font-serif text-2xl text-[#141210]">Unable to Load Campaigns</p>
+            <p className="text-xs sm:text-sm text-[#6B6257]">{error || "The Maison Shamima catalogue could not be reached right now."}</p>
+            <button
+              type="button"
+              onClick={() => void refreshStorefront()}
+              className="px-7 py-3 text-xs tracking-[0.18em] uppercase bg-[#0F0E0D] text-[#FAF7F2] cursor-pointer"
+            >
+              Retry Loading Campaigns
+            </button>
+          </div>
+        ) : campaigns.map((camp, idx) => {
           const matchedProducts = products.filter((p) => camp.productSlugs.includes(p.slug));
           const isEven = idx % 2 === 1;
           return (
@@ -116,7 +130,7 @@ export const CampaignsIndexPage: React.FC = () => {
 
 export const CampaignDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { storefront, localize, localizePath, trackEvent } = useStore();
+  const { storefront, loading, error, refreshStorefront, localize, localizePath, trackEvent } = useStore();
   const [typeFilter, setTypeFilter] = useState<"all" | "abaya" | "kaftan">("all");
 
   const campaign = useMemo(
@@ -145,6 +159,30 @@ export const CampaignDetailPage: React.FC = () => {
 
   const hasAbayas = campaignProducts.some((p) => p.collectionType === "abaya");
   const hasKaftans = campaignProducts.some((p) => p.collectionType === "kaftan");
+
+  if (loading && !storefront) {
+    return (
+      <div className="min-h-[60vh] max-w-[1440px] mx-auto px-6 py-16">
+        <div className="h-[380px] bg-[#F3EDE2] animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error || !storefront) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 text-center space-y-4">
+        <p className="font-serif text-3xl text-[#141210]">Unable to Load Campaign</p>
+        <p className="text-sm text-[#6B6257] max-w-md">{error || "The Maison Shamima catalogue could not be reached right now."}</p>
+        <button
+          type="button"
+          onClick={() => void refreshStorefront()}
+          className="px-6 py-3 bg-[#0F0E0D] text-[#FAF7F2] text-xs tracking-[0.2em] uppercase cursor-pointer"
+        >
+          Retry Loading Campaign
+        </button>
+      </div>
+    );
+  }
 
   if (!campaign) {
     return (

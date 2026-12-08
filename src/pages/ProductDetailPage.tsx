@@ -24,6 +24,9 @@ export const ProductDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const {
     storefront,
+    loading,
+    error,
+    refreshStorefront,
     formatPrice,
     country,
     t,
@@ -116,6 +119,39 @@ export const ProductDetailPage: React.FC = () => {
     const rest = sameType.filter((p) => p.category !== product.category);
     return [...sameCat, ...rest].slice(0, 3);
   }, [product, storefront]);
+
+  if (loading && !storefront) {
+    return (
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-10 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 animate-pulse">
+        <div className="lg:col-span-7 aspect-[3/4] bg-[#F3EDE2]" />
+        <div className="lg:col-span-5 space-y-5">
+          <div className="h-4 w-1/3 bg-[#F3EDE2]" />
+          <div className="h-10 w-3/4 bg-[#F3EDE2]" />
+          <div className="h-6 w-1/4 bg-[#F3EDE2]" />
+          <div className="h-28 bg-[#F3EDE2]" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !storefront) {
+    return (
+      <div className="max-w-[1440px] mx-auto px-6 py-24 text-center space-y-4">
+        <p className="text-[11px] tracking-[0.22em] uppercase text-[#9C7E52]">ATELIER CATALOGUE NOTICE</p>
+        <h1 className="font-serif text-3xl text-[#141210]">Unable to Load Couture Creation</h1>
+        <p className="text-sm text-[#6B6257] max-w-md mx-auto">
+          {error || "The Maison Shamima catalogue could not be reached right now."}
+        </p>
+        <button
+          type="button"
+          onClick={() => void refreshStorefront()}
+          className="inline-block px-7 py-3 text-xs tracking-[0.16em] uppercase bg-[#0F0E0D] text-[#FAF7F2] cursor-pointer"
+        >
+          Retry Loading Creation
+        </button>
+      </div>
+    );
+  }
 
   if (!product) {
     return (

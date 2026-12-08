@@ -12,7 +12,7 @@ const PAGE_SIZE = 12;
 export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = ({ mode = "all" }) => {
   const { slug } = useParams<{ slug?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { storefront, loading, t } = useStore();
+  const { storefront, loading, error, refreshStorefront, t } = useStore();
 
   const initialCat = (mode === "category" && slug ? slug : searchParams.get("category") || "all") as string;
   const [categoryFilter, setCategoryFilter] = useState<string>(initialCat);
@@ -23,11 +23,19 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
   const [sortBy, setSortBy] = useState<string>("curated");
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
-  const activeCategory = mode === "category" && slug ? slug : categoryFilter;
+  useEffect(() => {
+    if (mode === "category" && slug) {
+      setCategoryFilter(slug);
+    } else {
+      setCategoryFilter(searchParams.get("category") || "all");
+    }
+  }, [mode, slug, searchParams]);
+
+  const activeCategory = (mode === "category" && slug ? slug : categoryFilter).toLowerCase();
   const hasRealSalesData = Boolean(storefront?.hasRealSalesData);
 
   const abayaCatalog = useMemo(
-    () => (storefront?.products || []).filter((p) => p.collectionType !== "kaftan"),
+    () => (storefront?.products || []).filter((p) => (p.collectionType || "abaya").toLowerCase() !== "kaftan"),
     [storefront]
   );
 
@@ -37,7 +45,7 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
       list = list.filter((p) => p.isNewArrival);
     }
     if (activeCategory !== "all") {
-      list = list.filter((p) => p.category === (activeCategory as AbayaCategory));
+      list = list.filter((p) => (p.category || "").toLowerCase() === (activeCategory as AbayaCategory));
     }
     if (availabilityFilter === "in_stock") {
       list = list.filter((p) => !p.isMadeToOrder);
@@ -352,6 +360,23 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
                 <div className="h-3 bg-[#F3EDE2] w-1/3 mx-auto" />
               </div>
             ))}
+          </div>
+        ) : error || !storefront ? (
+          <div className="py-16 px-6 text-center space-y-4 bg-white border border-[#141210]/10 max-w-xl mx-auto">
+            <p className="text-[11px] tracking-[0.22em] uppercase text-[#9C7E52]">ATELIER CATALOGUE NOTICE</p>
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#141210]">
+              Unable to Load Abaya Collection
+            </h2>
+            <p className="text-xs sm:text-sm text-[#6B6257] leading-relaxed">
+              {error || "The Maison Shamima catalogue could not be reached right now."}
+            </p>
+            <button
+              type="button"
+              onClick={() => void refreshStorefront()}
+              className="px-7 py-3 text-xs tracking-[0.18em] uppercase bg-[#0F0E0D] text-[#FAF7F2] hover:bg-[#1C1917] transition-colors cursor-pointer"
+            >
+              Retry Loading Collection
+            </button>
           </div>
         ) : products.length === 0 ? (
           <div className="py-16 text-center space-y-3">

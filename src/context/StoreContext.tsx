@@ -195,9 +195,28 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const refreshStorefront = useCallback(async () => {
     try {
+      setLoading(true);
       setError(null);
-      const res = await fetch("/api/storefront");
-      if (!res.ok) throw new Error("Failed to load Maison Shamima catalog.");
+      const res = await fetch("/api/storefront", {
+        headers: { Accept: "application/json" },
+      });
+      const contentType = res.headers.get("content-type") || "";
+      if (!res.ok) {
+        let serverErr = "";
+        if (contentType.includes("application/json")) {
+          const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+          serverErr = payload?.error || "";
+        }
+        throw new Error(
+          serverErr ||
+            `Unable to load Maison Shamima catalogue (HTTP ${res.status}).`
+        );
+      }
+      if (!contentType.includes("application/json")) {
+        throw new Error(
+          "Catalogue endpoint returned an unexpected response instead of JSON."
+        );
+      }
       const data = (await res.json()) as StorefrontPayload;
       setStorefront(data);
 
@@ -217,7 +236,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return countryDefault || "USD";
       });
     } catch (e) {
-      setError((e as Error).message);
+      setError((e as Error).message || "Failed to load Maison Shamima catalogue.");
     } finally {
       setLoading(false);
     }

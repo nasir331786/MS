@@ -4,8 +4,15 @@ import path from "node:path";
 import net from "node:net";
 import { createDatabaseBackup, db, logAudit } from "./db.ts";
 
-export const IMPORTED_MEDIA_DIR = path.resolve(process.cwd(), "public", "assets", "imported");
-fs.mkdirSync(IMPORTED_MEDIA_DIR, { recursive: true });
+const IS_VERCEL = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+export const IMPORTED_MEDIA_DIR = IS_VERCEL
+  ? "/tmp/maison-shamima-imported"
+  : path.resolve(process.cwd(), "public", "assets", "imported");
+try {
+  fs.mkdirSync(IMPORTED_MEDIA_DIR, { recursive: true });
+} catch {
+  // Read-only filesystem guard
+}
 
 export interface CsvColumnMapping {
   orderId?: string;

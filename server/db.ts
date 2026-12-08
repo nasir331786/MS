@@ -6,14 +6,38 @@ import { EXTRA_COUTURE_SWATCHES, UPLOADED_DRAFT_PRODUCTS } from "./uploadedDraft
 import { EXTRA_KAFTAN_SWATCHES, KAFTAN_COLLECTION_PRODUCTS } from "./kaftanCatalog.ts";
 import { INITIAL_COLLECTION_CAMPAIGNS } from "./campaignsData.ts";
 
-const DATA_DIR = path.resolve(process.cwd(), "data");
+export const IS_VERCEL = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+const SOURCE_DATA_DIR = path.resolve(process.cwd(), "data");
+export const SOURCE_DB_PATH = path.join(SOURCE_DATA_DIR, "maison_shamima.sqlite");
+
+function isDirectoryWritable(dir: string): boolean {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.accessSync(dir, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const IS_EPHEMERAL_DB = IS_VERCEL || !isDirectoryWritable(SOURCE_DATA_DIR);
+const DATA_DIR = IS_EPHEMERAL_DB ? "/tmp/maison-shamima-data" : SOURCE_DATA_DIR;
 const BACKUPS_DIR = path.join(DATA_DIR, "backups");
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(BACKUPS_DIR, { recursive: true });
 export const DB_PATH = path.join(DATA_DIR, "maison_shamima.sqlite");
 
+// Seed /tmp database from the checkpointed bundled SQLite file on serverless cold start
+if (IS_EPHEMERAL_DB && !fs.existsSync(DB_PATH) && fs.existsSync(SOURCE_DB_PATH)) {
+  fs.copyFileSync(SOURCE_DB_PATH, DB_PATH);
+}
+
 export const db = new DatabaseSync(DB_PATH);
-db.exec("PRAGMA journal_mode = WAL;");
+try {
+  db.exec("PRAGMA journal_mode = WAL;");
+} catch {
+  // Fallback if environment disallows WAL sidecars
+}
 db.exec("PRAGMA foreign_keys = ON;");
 
 export function createDatabaseBackup(reason = "manual"): {

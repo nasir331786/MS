@@ -54,7 +54,7 @@ const MOTION_REELS: MotionReel[] = [
 ];
 
 export const HomePage: React.FC = () => {
-  const { storefront, loading, t, localize, localizePath, countryCode, language, formatPrice } = useStore();
+  const { storefront, loading, error, refreshStorefront, t, localize, localizePath, countryCode, language, formatPrice } = useStore();
   const [slideIdx, setSlideIdx] = useState(0);
   const [heroFilmPaused, setHeroFilmPaused] = useState(false);
   const [activeReelId, setActiveReelId] = useState<string | null>(null);
@@ -383,6 +383,19 @@ export const HomePage: React.FC = () => {
                   <div className="h-3 bg-[#F3EDE2] w-1/3 mx-auto" />
                 </div>
               ))}
+            </div>
+          ) : error || !storefront ? (
+            <div className="py-12 px-6 text-center space-y-4 bg-[#FAF7F2] border border-[#141210]/10 max-w-xl mx-auto">
+              <p className="text-[11px] tracking-[0.22em] uppercase text-[#9C7E52]">ATELIER CATALOGUE NOTICE</p>
+              <p className="font-serif text-2xl text-[#141210]">Unable to Load Seasonal Creations</p>
+              <p className="text-xs sm:text-sm text-[#6B6257]">{error || "The Maison Shamima catalogue could not be reached right now."}</p>
+              <button
+                type="button"
+                onClick={() => void refreshStorefront()}
+                className="px-7 py-3 text-xs tracking-[0.18em] uppercase bg-[#0F0E0D] text-[#FAF7F2] hover:bg-[#1C1917] transition-colors cursor-pointer"
+              >
+                Retry Loading Catalogue
+              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
