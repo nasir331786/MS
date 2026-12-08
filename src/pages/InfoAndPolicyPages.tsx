@@ -43,7 +43,7 @@ export const OurHousePage: React.FC = () => {
           <SafeImage
             src="/assets/products/thana-pure-silk-swarovski-abaya.png"
             alt="MAISON SHAMIMA Pure Silk Couture Abaya"
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover object-top"
           />
         </div>
       </div>

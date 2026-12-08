@@ -36,7 +36,7 @@ const ScrollToTop: React.FC = () => {
 };
 
 const StorefrontLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#141210]">
+  <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#141210] overflow-x-clip">
     <AnnouncementBar />
     <SiteHeader />
     <main className="flex-1">{children}</main>

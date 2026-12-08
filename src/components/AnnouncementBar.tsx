@@ -38,15 +38,15 @@ export const AnnouncementBar: React.FC = () => {
   return (
     <div className="bg-[#0F0E0D] text-[#C2A477] border-b border-[#C2A477]/20">
       {showMain && (
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-9 flex items-center justify-between gap-3">
-          <p className="text-[10px] sm:text-[11px] tracking-[0.18em] font-medium text-[#E7D4B5] uppercase truncate">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-3">
+          <p className="text-[10px] sm:text-[11px] tracking-[0.12em] sm:tracking-[0.18em] font-medium text-[#E7D4B5] uppercase truncate min-w-0">
             {mainText}
           </p>
           <div className="flex items-center gap-4 text-[10px] tracking-[0.14em] uppercase text-[#C2A477]/90 shrink-0">
             <span className="hidden xl:inline">{supportingText}</span>
             <Link
               to={localizePath(announcement?.link || "/worldwide-shipping")}
-              className="hidden sm:inline-flex items-center gap-1 underline underline-offset-4 decoration-[#C2A477]/60 hover:text-[#FAF7F2] transition-colors whitespace-nowrap"
+              className="hidden md:inline-flex items-center gap-1 underline underline-offset-4 decoration-[#C2A477]/60 hover:text-[#FAF7F2] transition-colors whitespace-nowrap"
             >
               <Globe className="w-3 h-3" />
               <span>{t("worldwideShippingLink")}</span>

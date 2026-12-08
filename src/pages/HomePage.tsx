@@ -57,7 +57,6 @@ export const HomePage: React.FC = () => {
   const { storefront, loading, t, localize, localizePath, countryCode, language, formatPrice } = useStore();
   const [slideIdx, setSlideIdx] = useState(0);
   const [heroFilmPaused, setHeroFilmPaused] = useState(false);
-  const [homeCategory, setHomeCategory] = useState<string>("new");
   const [activeReelId, setActiveReelId] = useState<string | null>(null);
   const [playCraftVideo, setPlayCraftVideo] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -157,15 +156,30 @@ export const HomePage: React.FC = () => {
 
   const activeSlide = heroSlides[slideIdx] || heroSlides[0];
 
-  const galleryProducts = useMemo(() => {
-    if (homeCategory === "new") {
-      return abayaProducts.filter((p) => p.isNewArrival).slice(0, 8);
-    }
-    if (homeCategory === "all") {
-      return abayaProducts.slice(0, 8);
-    }
-    return abayaProducts.filter((p) => p.category === homeCategory).slice(0, 8);
-  }, [abayaProducts, homeCategory]);
+  const newArrivalShowcase = useMemo(() => {
+    const arrivals = allProducts.filter((p) => p.isNewArrival);
+    return (arrivals.length > 0 ? arrivals : allProducts).slice(0, 6);
+  }, [allProducts]);
+
+  const [abayaTab, setAbayaTab] = useState<string>("all");
+  const abayaShowcase = useMemo(() => {
+    if (abayaTab === "all") return abayaProducts.slice(0, 6);
+    return abayaProducts.filter((p) => p.category === abayaTab).slice(0, 6);
+  }, [abayaProducts, abayaTab]);
+
+  const kaftanShowcase = useMemo(() => kaftanProducts.slice(0, 6), [kaftanProducts]);
+
+  const signatureShowcase = useMemo(() => {
+    const sigCampaign = (storefront?.collectionCampaigns || []).find((c) => c.slug === "signature-collection");
+    const bySlug = new Map(allProducts.map((p) => [p.slug, p]));
+    const curated = (sigCampaign?.productSlugs || [])
+      .map((s) => bySlug.get(s))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p));
+    if (curated.length >= 6) return curated.slice(0, 6);
+    const seen = new Set(curated.map((p) => p.slug));
+    const fallbackPool = allProducts.filter((p) => !seen.has(p.slug));
+    return [...curated, ...fallbackPool].slice(0, 6);
+  }, [storefront?.collectionCampaigns, allProducts]);
 
   const signatureCollections = [
     {
@@ -234,8 +248,8 @@ export const HomePage: React.FC = () => {
     <div className="bg-[#FAF7F2] text-[#141210]">
       <SeoManager />
 
-      {/* 1. CINEMATIC HERO BANNER — SEPARATELY COMPOSED FOR DESKTOP (16:9) & MOBILE (9:16) */}
-      <section className="relative h-[80dvh] min-h-[540px] lg:h-[86vh] lg:max-h-[880px] w-full bg-[#0F0E0D] text-[#FAF7F2] overflow-hidden">
+      {/* 1. CINEMATIC HERO BANNER — PROPORTIONAL ACROSS MOBILE, TABLET & DESKTOP */}
+      <section className="relative h-[78svh] min-h-[500px] max-h-[680px] sm:h-[76svh] sm:min-h-[560px] sm:max-h-[780px] lg:h-[min(84vh,840px)] lg:min-h-[540px] w-full bg-[#0F0E0D] text-[#FAF7F2] overflow-hidden">
         <div className="absolute inset-0">
           {activeSlide.mediaType === "video" && activeSlide.videoUrl && !prefersReducedMotion && !heroFilmPaused ? (
             <video
@@ -246,11 +260,11 @@ export const HomePage: React.FC = () => {
               muted
               loop
               playsInline
-              className="w-full h-full object-cover object-top md:object-center"
+              className="w-full h-full object-cover object-[center_24%] lg:object-[center_18%]"
             />
           ) : (
             <picture key={activeSlide.id} className="block w-full h-full">
-              <source media="(max-width: 767px)" srcSet={activeSlide.mobileImage} />
+              <source media="(max-width: 1023px)" srcSet={activeSlide.mobileImage} />
               <img
                 src={activeSlide.desktopImage}
                 alt={activeSlide.alt}
@@ -258,25 +272,25 @@ export const HomePage: React.FC = () => {
                 decoding="sync"
                 fetchPriority="high"
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-top md:object-center animate-maison-pan"
+                className="w-full h-full object-cover object-[center_26%] lg:object-[center_18%] animate-maison-pan"
               />
             </picture>
           )}
 
           {/* Measured Editorial Scrim protecting headline & CTAs */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0F0E0D]/90 via-[#0F0E0D]/32 to-[#0F0E0D]/28" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0F0E0D]/88 via-[#0F0E0D]/28 to-[#0F0E0D]/20" />
         </div>
 
-        <div className="relative z-10 h-full max-w-[1440px] mx-auto px-6 sm:px-10 flex flex-col justify-end pb-14 sm:pb-16 lg:pb-20 items-center text-center animate-atelier-in">
-          <p className="text-[11px] tracking-[0.28em] uppercase text-[#E7D4B5] mb-2.5">
+        <div className="relative z-10 h-full max-w-[1440px] mx-auto px-5 sm:px-10 flex flex-col justify-end pb-12 sm:pb-16 lg:pb-20 items-center text-center animate-atelier-in">
+          <p className="text-[11px] tracking-[0.24em] sm:tracking-[0.28em] uppercase text-[#E7D4B5] mb-2">
             {activeSlide.eyebrow}
           </p>
 
-          <h1 className="font-serif text-4xl sm:text-6xl lg:text-[66px] font-light leading-[1.05] tracking-[0.02em] text-white max-w-4xl">
+          <h1 className="font-serif text-3xl sm:text-5xl lg:text-[64px] font-light leading-[1.06] tracking-[0.02em] text-white max-w-4xl">
             {activeSlide.title}
           </h1>
 
-          <p className="mt-4 text-sm sm:text-base text-white/85 max-w-xl font-light leading-relaxed">
+          <p className="mt-3 sm:mt-4 text-xs sm:text-base text-white/85 max-w-xl font-light leading-relaxed">
             {activeSlide.subtitle}
           </p>
 
@@ -338,10 +352,10 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. NEW ARRIVALS CURATION & ARCHIVE */}
+      {/* 2. NEW ARRIVALS — 3 PRODUCTS PER ROW ON DESKTOP */}
       <section className="bg-white border-b border-[#141210]/10 py-16 lg:py-24">
-        <div className="max-w-[1440px] mx-auto px-6 sm:px-10">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 pb-5 border-b border-[#141210]/10">
             <div className="space-y-2 max-w-2xl">
               <p className="text-[11px] tracking-[0.24em] uppercase text-[#9C7E52]">
                 {bannersByKey.get("new_arrivals")?.eyebrow || "NEW SEASON EDIT"}
@@ -353,16 +367,57 @@ export const HomePage: React.FC = () => {
             </div>
             <Link
               to={localizePath("/new-arrivals")}
-              className="inline-flex items-center gap-2 text-xs tracking-[0.18em] uppercase text-[#141210] border-b border-[#C2A477] pb-1 hover:text-[#9C7E52] self-start lg:self-auto"
+              className="inline-flex items-center gap-2 text-xs tracking-[0.18em] uppercase text-[#141210] border-b border-[#C2A477] pb-1 hover:text-[#9C7E52] self-start md:self-auto whitespace-nowrap"
             >
-              <span>{t("viewAllNewArrivals")}</span>
+              <span>{t("viewAllCollection")}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="flex flex-wrap items-center gap-5 sm:gap-8 text-[11px] tracking-[0.18em] uppercase mb-10 border-b border-[#141210]/10 pb-3">
+          {loading ? (
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="space-y-3 animate-pulse">
+                  <div className="aspect-[3/4] bg-[#F3EDE2]" />
+                  <div className="h-4 bg-[#F3EDE2] w-2/3 mx-auto" />
+                  <div className="h-3 bg-[#F3EDE2] w-1/3 mx-auto" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
+              {newArrivalShowcase.map((product) => (
+                <ProductCard key={product.slug} product={product} />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 3. ABAYA COLLECTION — 3 PRODUCTS PER ROW ON DESKTOP */}
+      <section className="bg-[#FAF7F2] border-b border-[#141210]/10 py-16 lg:py-24">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 space-y-12">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <p className="text-[11px] tracking-[0.24em] uppercase text-[#9C7E52]">ATELIER ARCHIVE</p>
+              <h2 className="font-serif text-3xl sm:text-5xl font-normal text-[#141210]">
+                {t("navCollection")}
+              </h2>
+              <p className="text-sm leading-relaxed text-[#6B6257]">
+                Architectural Korean Nidha, crystal-set French lace, and tailored coat abayas crafted with timeless discipline.
+              </p>
+            </div>
+            <Link
+              to={localizePath("/collection")}
+              className="inline-flex items-center gap-2 text-xs tracking-[0.18em] uppercase text-[#141210] border-b border-[#C2A477] pb-1 hover:text-[#9C7E52] self-start lg:self-auto whitespace-nowrap"
+            >
+              <span>{t("viewAllCollection")}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-5 sm:gap-8 text-[11px] tracking-[0.18em] uppercase border-b border-[#141210]/10 pb-3">
             {[
-              { id: "new", label: t("navNewArrivals") },
               { id: "all", label: t("allAbayas") },
               { id: "handbeaded", label: t("colHandbeaded") },
               { id: "crystal-lace", label: t("colCrystalLace") },
@@ -372,9 +427,9 @@ export const HomePage: React.FC = () => {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setHomeCategory(tab.id)}
+                onClick={() => setAbayaTab(tab.id)}
                 className={`pb-1 border-b transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  homeCategory === tab.id
+                  abayaTab === tab.id
                     ? "text-[#141210] border-[#C2A477] font-medium"
                     : "text-[#6B6257] border-transparent hover:text-[#141210]"
                 }`}
@@ -385,166 +440,130 @@ export const HomePage: React.FC = () => {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-              {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
                 <div key={i} className="space-y-3 animate-pulse">
-                  <div className="aspect-[3/4] bg-[#F3EDE2]" />
-                  <div className="h-4 bg-[#F3EDE2] w-2/3 mx-auto" />
-                  <div className="h-3 bg-[#F3EDE2] w-1/3 mx-auto" />
+                  <div className="aspect-[3/4] bg-[#EAE2D3]" />
+                  <div className="h-4 bg-[#EAE2D3] w-2/3 mx-auto" />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-7 gap-y-12">
-              {galleryProducts.map((product) => (
-                <ProductCard key={product.slug} product={product} />
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
+              {abayaShowcase.map((product) => (
+                <ProductCard key={product.slug} product={product} variant="abaya" />
               ))}
             </div>
           )}
 
-          <div className="mt-14 text-center">
-            <Link
-              to={localizePath("/collection")}
-              className="inline-block px-10 py-3.5 text-xs tracking-[0.2em] uppercase border border-[#141210] text-[#141210] hover:bg-[#141210] hover:text-white transition-colors"
-            >
-              View All {abayaProducts.length || 26} Abaya Editions
-            </Link>
+          {/* House Disciplines Quick Portals */}
+          <div className="pt-8 border-t border-[#141210]/10">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              {signatureCollections.map((col) => (
+                <Link
+                  key={col.slug}
+                  to={localizePath(`/collections/${col.slug}`)}
+                  className="group relative aspect-[3/4] overflow-hidden bg-[#F3EDE2] block"
+                >
+                  <SafeImage
+                    src={col.image}
+                    alt={col.title}
+                    className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.04]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F0E0D]/85 via-[#0F0E0D]/20 to-transparent flex flex-col justify-end p-4 sm:p-6 text-center text-white">
+                    <h3 className="font-serif text-lg sm:text-2xl font-normal tracking-wide">{col.title}</h3>
+                    <span className="mt-2 inline-block text-[10px] tracking-[0.2em] uppercase border-b border-[#C2A477] pb-0.5 self-center text-[#E7D4B5] group-hover:text-white transition-colors">
+                      Explore Category
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 3. EXPLORE ABAYA COLLECTION (CAMPAIGN B BANNER + 4 DISCIPLINES) */}
-      <CampaignPosterBanner
-        banner={bannersByKey.get("abaya_collection")}
-        fallback={{
-          eyebrow: "ATELIER ARCHIVE",
-          title: "THE ABAYA COLLECTION",
-          subtitle: "Architectural Korean Nidha, crystal-set French lace, and tailored coats conceived with timeless discipline.",
-          ctaLabel: "Explore Abayas",
-          ctaTo: "/collection",
-          desktopImage: "/src/assets/images/banner_abaya_campaign_1796655988768.jpg",
-          mobileImage: "/assets/products/yalwa-luxury-lace-abaya-set.jpg",
-          alt: "MAISON SHAMIMA Abaya Collection",
-        }}
-        heightClass="min-h-[380px] lg:min-h-[480px]"
-      />
-
-      <section className="max-w-[1440px] mx-auto px-6 sm:px-10 py-16 lg:py-20">
-        <div className="text-center max-w-xl mx-auto space-y-2 mb-12">
-          <p className="text-[11px] tracking-[0.24em] uppercase text-[#9C7E52]">HOUSE DISCIPLINES</p>
-          <h2 className="font-serif text-3xl sm:text-5xl font-normal text-[#141210]">
-            {t("signatureCollectionsTitle")}
-          </h2>
-          <p className="text-sm text-[#6B6257] leading-relaxed">{t("signatureCollectionsSubtitle")}</p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {signatureCollections.map((col) => (
-            <Link
-              key={col.slug}
-              to={localizePath(`/collections/${col.slug}`)}
-              className="group relative aspect-[3/4] overflow-hidden bg-[#F3EDE2] block"
-            >
-              <SafeImage
-                src={col.image}
-                alt={col.title}
-                className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.04]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0F0E0D]/85 via-[#0F0E0D]/15 to-transparent flex flex-col justify-end p-6 text-center text-white">
-                <h3 className="font-serif text-2xl sm:text-[26px] font-normal tracking-wide">
-                  {col.title}
-                </h3>
-                <p className="text-xs text-white/80 mt-1">{col.desc}</p>
-                <span className="mt-3 inline-block text-[10px] tracking-[0.2em] uppercase border-b border-[#C2A477] pb-0.5 self-center text-[#E7D4B5] group-hover:text-white transition-colors">
-                  Explore Category
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* 4. EXPLORE KAFTAN COLLECTION (CAMPAIGN C + FEATURED KAFTANS) */}
+      {/* 4. KAFTAN COLLECTION — 3 PRODUCTS PER ROW ON DESKTOP */}
       {kaftanProducts.length > 0 && (
-        <section className="bg-[#0F0E0D] text-[#FAF7F2] border-y border-[#C2A477]/20">
-          <div className="max-w-[1440px] mx-auto px-6 sm:px-10 py-16 lg:py-24 space-y-12">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-7 aspect-[16/9] overflow-hidden bg-[#171513]">
-                <picture className="block w-full h-full">
-                  <source
-                    media="(max-width: 767px)"
-                    srcSet={
-                      bannersByKey.get("kaftan_collection")?.mobileImage ||
-                      "/assets/imported/tasnim-fuchsia-kaftan-with-wide-sleeves-1796632916-21-1.jpg"
-                    }
-                  />
-                  <img
-                    src={
-                      bannersByKey.get("kaftan_collection")?.desktopImage ||
-                      "/src/assets/images/kaftan_collection_hero_1796631338591.jpg"
-                    }
-                    alt={bannersByKey.get("kaftan_collection")?.alt || "MAISON SHAMIMA Kaftan Collection"}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-top md:object-center"
-                  />
-                </picture>
-              </div>
-              <div className="lg:col-span-5 space-y-5 text-center lg:text-start">
+        <section className="bg-[#0F0E0D] text-[#FAF7F2] border-b border-[#C2A477]/20">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 py-16 lg:py-24 space-y-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#FAF7F2]/12">
+              <div className="space-y-2 max-w-2xl">
                 <p className="text-[11px] tracking-[0.26em] uppercase text-[#C2A477]">
                   {bannersByKey.get("kaftan_collection")?.eyebrow || "DISTINCT ATELIER LINE"}
                 </p>
                 <h2 className="font-serif text-3xl sm:text-5xl font-light text-white tracking-wide">
-                  {bannersByKey.get("kaftan_collection")?.title || t("kaftanCollectionTitle")}
+                  {t("kaftanCollectionTitle")}
                 </h2>
-                <p className="text-sm sm:text-base text-[#FAF7F2]/80 font-light leading-relaxed max-w-md mx-auto lg:mx-0">
+                <p className="text-sm sm:text-base text-[#FAF7F2]/80 font-light leading-relaxed">
                   {bannersByKey.get("kaftan_collection")?.subtitle || t("kaftanCollectionSubtitle")}
                 </p>
-                <div className="pt-2 flex flex-wrap justify-center lg:justify-start gap-4">
-                  <Link
-                    to={localizePath(bannersByKey.get("kaftan_collection")?.ctaTo || "/kaftans")}
-                    className="px-9 py-3.5 text-xs tracking-[0.2em] uppercase bg-[#C2A477] text-[#0F0E0D] font-medium hover:bg-[#FAF7F2] transition-colors whitespace-nowrap"
-                  >
-                    {bannersByKey.get("kaftan_collection")?.ctaLabel || "Explore Kaftan Collection"}
-                  </Link>
-                </div>
               </div>
+              <Link
+                to={localizePath(bannersByKey.get("kaftan_collection")?.ctaTo || "/kaftans")}
+                className="inline-flex items-center gap-2 text-xs tracking-[0.18em] uppercase text-[#C2A477] border-b border-[#C2A477] pb-1 hover:text-white self-start md:self-auto whitespace-nowrap"
+              >
+                <span>{t("viewAllCollection")}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-4">
-              {kaftanProducts.slice(0, 4).map((kaftan) => (
-                <Link
-                  key={kaftan.slug}
-                  to={localizePath(`/product/${kaftan.slug}`)}
-                  className="group block bg-[#171513] border border-[#C2A477]/20 hover:border-[#C2A477]/60 transition-colors"
-                >
-                  <div className="aspect-[3/4] overflow-hidden bg-[#1C1917]">
-                    <SafeImage
-                      src={kaftan.images[0]}
-                      alt={localize(kaftan.nameI18n, kaftan.name)}
-                      className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
-                    />
-                  </div>
-                  <div className="p-4 text-center space-y-1.5">
-                    <p className="text-[10px] tracking-[0.18em] uppercase text-[#C2A477] truncate">
-                      {kaftan.colour}
-                    </p>
-                    <h3 className="font-serif text-lg text-[#FAF7F2] truncate">
-                      {localize(kaftan.nameI18n, kaftan.name)}
-                    </h3>
-                    <p className="text-xs tabular-nums text-[#FAF7F2]/80">
-                      {formatPrice(kaftan.priceUsd)}
-                    </p>
-                  </div>
-                </Link>
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
+              {kaftanShowcase.map((kaftan) => (
+                <ProductCard key={kaftan.slug} product={kaftan} variant="kaftan" theme="dark" />
               ))}
             </div>
           </div>
         </section>
       )}
 
-      {/* 5. SIGNATURE CRAFTSMANSHIP CAMPAIGN (50/50 SPLIT WITH GENERATED TAMBOUR MACRO + FILM) */}
+      {/* 5. SIGNATURE COLLECTION — 3 PRODUCTS PER ROW ON DESKTOP */}
+      {signatureShowcase.length > 0 && (
+        <section className="bg-white border-b border-[#141210]/10 py-16 lg:py-24">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 space-y-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#141210]/10">
+              <div className="space-y-2 max-w-2xl">
+                <p className="text-[11px] tracking-[0.24em] uppercase text-[#9C7E52]">CURATED HOUSE ARCHIVE</p>
+                <h2 className="font-serif text-3xl sm:text-5xl font-normal text-[#141210]">
+                  {t("signatureDesignsTitle")}
+                </h2>
+                <p className="text-sm leading-relaxed text-[#6B6257]">{t("signatureDesignsSubtitle")}</p>
+              </div>
+              <Link
+                to={localizePath("/campaigns/signature-collection")}
+                className="inline-flex items-center gap-2 text-xs tracking-[0.18em] uppercase text-[#141210] border-b border-[#C2A477] pb-1 hover:text-[#9C7E52] self-start md:self-auto whitespace-nowrap"
+              >
+                <span>{t("viewAllCollection")}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
+              {signatureShowcase.map((product) => (
+                <ProductCard key={product.slug} product={product} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 6. EDITORIAL CAMPAIGN BANNER */}
+      <CampaignPosterBanner
+        banner={bannersByKey.get("abaya_collection")}
+        fallback={{
+          eyebrow: "ATELIER CAMPAIGN",
+          title: "SCULPTED IN QUIET DISCIPLINE",
+          subtitle: "Every piece transitions seamlessly from architectural studio draping to international evening receptions.",
+          ctaLabel: "Explore Abaya Couture",
+          ctaTo: "/collection",
+          desktopImage: "/src/assets/images/banner_abaya_campaign_1796655988768.jpg",
+          mobileImage: "/assets/products/yalwa-luxury-lace-abaya-set.jpg",
+          alt: "MAISON SHAMIMA Editorial Campaign",
+        }}
+        heightClass="min-h-[460px] sm:min-h-[520px] lg:h-[min(68vh,620px)]"
+      />
+
+      {/* 7. SIGNATURE CRAFTSMANSHIP CAMPAIGN (50/50 SPLIT WITH GENERATED TAMBOUR MACRO + FILM) */}
       <section className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-2 items-stretch border-b border-[#141210]/10 bg-white">
         <div className="px-8 sm:px-14 lg:px-20 py-16 lg:py-24 flex flex-col justify-center items-center text-center space-y-6 order-2 lg:order-1">
           <p className="text-[11px] tracking-[0.24em] uppercase text-[#9C7E52]">
@@ -623,7 +642,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 6. COLLECTION CAMPAIGNS & BRIDAL / EVENING EDIT */}
+      {/* 8. COLLECTION CAMPAIGNS & BRIDAL / EVENING EDIT */}
       {(storefront?.collectionCampaigns || []).length > 0 && (
         <section className="max-w-[1440px] mx-auto px-6 sm:px-10 py-16 lg:py-24 space-y-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -668,7 +687,7 @@ export const HomePage: React.FC = () => {
         </section>
       )}
 
-      {/* 7. MAISON PRIVÉ — PRIVATE CLIENT EXPERIENCE */}
+      {/* 9. MAISON PRIVÉ — PRIVATE CLIENT EXPERIENCE */}
       <CampaignPosterBanner
         banner={bannersByKey.get("maison_prive")}
         fallback={{
@@ -686,7 +705,7 @@ export const HomePage: React.FC = () => {
         align="center"
       />
 
-      {/* 8. BESPOKE COUTURE EXPERIENCE (50/50 ATELIER SPLIT) */}
+      {/* 10. BESPOKE COUTURE EXPERIENCE (50/50 ATELIER SPLIT) */}
       <section className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-2 items-stretch border-b border-[#141210]/10 bg-white">
         <div className="aspect-[4/3] lg:aspect-auto lg:min-h-[560px] bg-[#F3EDE2] overflow-hidden">
           <picture className="block w-full h-full">
@@ -706,7 +725,7 @@ export const HomePage: React.FC = () => {
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-top"
             />
           </picture>
         </div>
@@ -738,7 +757,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 9. EDITORIAL CAMPAIGN GALLERY — COUTURE IN MOTION (9:16 FILMS) */}
+      {/* 11. EDITORIAL CAMPAIGN GALLERY — COUTURE IN MOTION (9:16 FILMS) */}
       <section className="max-w-[1440px] mx-auto px-6 sm:px-10 py-16 lg:py-24 border-b border-[#141210]/10">
         <div className="text-center max-w-xl mx-auto space-y-2 mb-12">
           <p className="text-[11px] tracking-[0.24em] uppercase text-[#9C7E52]">COUTURE IN MOTION</p>
@@ -805,7 +824,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 10. BRAND STORY JOURNAL, VERIFIED CLIENT EXPERIENCES, SERVICE STANDARDS & NEWSLETTER */}
+      {/* 12. BRAND STORY JOURNAL, VERIFIED CLIENT EXPERIENCES, SERVICE STANDARDS & NEWSLETTER */}
       <section className="max-w-[1440px] mx-auto px-6 sm:px-10 py-20 space-y-20">
         {articles.length > 0 && (
           <div>

@@ -163,13 +163,19 @@ export const CampaignDetailPage: React.FC = () => {
   return (
     <div className="bg-[#FAF7F2] min-h-screen">
       {/* Editorial Full-Bleed Campaign Hero */}
-      <section className="relative h-[62vh] min-h-[420px] max-h-[680px] bg-[#0F0E0D] text-[#FAF7F2] overflow-hidden flex items-end">
-        <SafeImage
-          src={campaign.heroImage || campaignProducts[0]?.images[0] || "/src/assets/images/maison_model_banner_1796404218737.jpg"}
-          alt={localize(campaign.titleI18n, campaign.title)}
-          className="absolute inset-0 w-full h-full object-cover object-top"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0F0E0D] via-[#0F0E0D]/45 to-[#0F0E0D]/25" />
+      <section className="relative min-h-[420px] sm:min-h-[480px] lg:h-[min(68vh,660px)] bg-[#0F0E0D] text-[#FAF7F2] overflow-hidden flex items-end">
+        <picture className="absolute inset-0 w-full h-full block">
+          <source
+            media="(max-width: 1023px)"
+            srcSet={campaignProducts[0]?.images[0] || campaign.heroImage || "/src/assets/images/maison_model_banner_1796404218737.jpg"}
+          />
+          <img
+            src={campaign.heroImage || campaignProducts[0]?.images[0] || "/src/assets/images/maison_model_banner_1796404218737.jpg"}
+            alt={localize(campaign.titleI18n, campaign.title)}
+            className="w-full h-full object-cover object-top lg:object-[center_18%]"
+          />
+        </picture>
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0F0E0D] via-[#0F0E0D]/40 to-[#0F0E0D]/20" />
         <div className="relative z-10 w-full max-w-[1440px] mx-auto px-6 sm:px-10 pb-12 sm:pb-16 space-y-4">
           <div className="flex flex-wrap items-center gap-4 text-[11px] tracking-[0.24em] uppercase text-[#C2A477]">
             <Link to={localizePath("/campaigns")} className="hover:underline">
@@ -256,9 +262,9 @@ export const CampaignDetailPage: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-12">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
             {filtered.map((p) => (
-              <ProductCard key={p.slug} product={p} />
+              <ProductCard key={p.slug} product={p} variant={p.collectionType} />
             ))}
           </div>
         )}

@@ -205,9 +205,9 @@ export const MaisonPrivePage: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
               {wishlistProducts.map((p) => (
-                <ProductCard key={p.slug} product={p} />
+                <ProductCard key={p.slug} product={p} variant={p.collectionType} />
               ))}
             </div>
           )}
@@ -227,9 +227,9 @@ export const MaisonPrivePage: React.FC = () => {
                 {localize(priveCampaigns[0]?.subtitleI18n, priveCampaigns[0]?.subtitle)}
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {previewPieces.slice(0, 4).map((p) => (
-                <ProductCard key={p.slug} product={p} />
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
+              {previewPieces.slice(0, 6).map((p) => (
+                <ProductCard key={p.slug} product={p} variant={p.collectionType} />
               ))}
             </div>
           </section>

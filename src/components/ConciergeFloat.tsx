@@ -109,7 +109,7 @@ export const ConciergeFloat: React.FC = () => {
       }`}
     >
       {open && (
-        <div className="w-[340px] sm:w-[400px] max-h-[82vh] bg-[#0F0E0D] text-[#FAF7F2] border border-[#C2A477]/40 shadow-2xl flex flex-col animate-atelier-in overflow-hidden">
+        <div className="w-[min(calc(100vw-2rem),400px)] max-h-[82vh] bg-[#0F0E0D] text-[#FAF7F2] border border-[#C2A477]/40 shadow-2xl flex flex-col animate-atelier-in overflow-hidden">
           {/* Header */}
           <div className="flex items-start justify-between gap-3 border-b border-[#FAF7F2]/10 p-5 shrink-0">
             <div>
@@ -193,7 +193,7 @@ export const ConciergeFloat: React.FC = () => {
                       >
                         {mp.image && (
                           <div className="w-10 h-12 shrink-0 bg-[#1C1917] overflow-hidden">
-                            <SafeImage src={mp.image} alt={mp.name} className="w-full h-full object-cover" />
+                            <SafeImage src={mp.image} alt={mp.name} className="w-full h-full object-cover object-top" />
                           </div>
                         )}
                         <div className="flex-1 min-w-0">

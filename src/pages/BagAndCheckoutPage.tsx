@@ -51,7 +51,7 @@ export const BagPage: React.FC = () => {
             {bag.map((item) => (
               <div key={item.key} className="py-6 flex gap-5">
                 <div className="w-24 h-32 shrink-0 bg-[#F3EDE2] overflow-hidden">
-                  <SafeImage src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                  <SafeImage src={item.image} alt={item.name} className="w-full h-full object-cover object-top" />
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div className="flex items-start justify-between gap-4">

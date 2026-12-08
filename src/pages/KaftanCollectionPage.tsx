@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Pause, Play, Search, X } from "lucide-react";
 import { useStore } from "../context/StoreContext";
@@ -60,6 +60,8 @@ const KAFTAN_MOTION_STUDIES = [
   },
 ];
 
+const PAGE_SIZE = 12;
+
 export const KaftanCollectionPage: React.FC<{ mode?: "all" | "category" }> = ({ mode = "all" }) => {
   const { slug } = useParams<{ slug?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -73,6 +75,7 @@ export const KaftanCollectionPage: React.FC<{ mode?: "all" | "category" }> = ({ 
   const [priceBand, setPriceBand] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("curated");
+  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
   const activeCategory = mode === "category" && slug ? slug : categoryFilter;
   const hasRealSalesData = Boolean(storefront?.hasRealSalesData);
@@ -123,6 +126,9 @@ export const KaftanCollectionPage: React.FC<{ mode?: "all" | "category" }> = ({ 
           p.fabric.toLowerCase().includes(q)
       );
     }
+    if (sortBy === "newest") {
+      list.sort((a, b) => Number(b.isNewArrival) - Number(a.isNewArrival) || b.id - a.id);
+    }
     if (sortBy === "price_asc") list.sort((a, b) => a.priceUsd - b.priceUsd);
     if (sortBy === "price_desc") list.sort((a, b) => b.priceUsd - a.priceUsd);
     if (sortBy === "bestsellers" && hasRealSalesData) {
@@ -140,6 +146,12 @@ export const KaftanCollectionPage: React.FC<{ mode?: "all" | "category" }> = ({ 
     hasRealSalesData,
   ]);
 
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [mode, activeCategory, availabilityFilter, colourFilter, priceBand, searchQuery, sortBy]);
+
+  const visibleProducts = useMemo(() => products.slice(0, visibleCount), [products, visibleCount]);
+
   const availablePrimaryColours = useMemo(() => {
     const set = new Set<string>();
     kaftanCatalog.forEach((p) => set.add(p.colour));
@@ -156,6 +168,7 @@ export const KaftanCollectionPage: React.FC<{ mode?: "all" | "category" }> = ({ 
 
   const sortOptions = [
     { id: "curated", label: t("sortCurated") },
+    { id: "newest", label: t("sortNewest") },
     ...(hasRealSalesData ? [{ id: "bestsellers", label: "Bestsellers" }] : []),
     { id: "price_asc", label: t("sortPriceAsc") },
     { id: "price_desc", label: t("sortPriceDesc") },
@@ -178,6 +191,7 @@ export const KaftanCollectionPage: React.FC<{ mode?: "all" | "category" }> = ({ 
       <CampaignPosterBanner
         as="h1"
         priority
+        layout="editorial-split"
         banner={
           kaftanBanner
             ? {
@@ -195,11 +209,9 @@ export const KaftanCollectionPage: React.FC<{ mode?: "all" | "category" }> = ({ 
           ctaLabel: "",
           ctaTo: "",
           desktopImage: "/src/assets/images/kaftan_collection_hero_1796631338591.jpg",
-          mobileImage:
-            "/assets/aistudio/savefromins.com_Fuchsia_abaya_dress_exuding_elegance_and_sophistication__A_crepe_abaya_in_striking_fuchsia_hue._Elaborate_golden_embroidery_graces_the_neckline_and_chest._Wide_sleeves_enhance_its_flowing_silhouette_8de2483f.mp4",
+          mobileImage: "/assets/imported/tasnim-fuchsia-kaftan-with-wide-sleeves-1796632916-21-1.jpg",
           alt: "MAISON SHAMIMA Kaftan Collection luxury campaign inside the atelier studio",
         }}
-        heightClass="min-h-[340px] sm:min-h-[420px]"
       />
 
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 py-12 lg:py-16">
@@ -207,43 +219,48 @@ export const KaftanCollectionPage: React.FC<{ mode?: "all" | "category" }> = ({ 
         <div className="space-y-5 pb-8 mb-10 border-b border-[#141210]/10">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             {mode !== "category" ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCategoryFilter("all");
-                    searchParams.delete("category");
-                    setSearchParams(searchParams);
-                  }}
-                  className={`px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
-                    activeCategory === "all"
-                      ? "bg-[#0F0E0D] text-[#FAF7F2]"
-                      : "bg-[#F3EDE2] text-[#1C1917] hover:bg-[#E7DEC9]"
-                  }`}
-                >
-                  {t("allKaftans")}
-                </button>
-                {populatedCategoryTabs.map((tab) => (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
-                    key={tab.id}
                     type="button"
                     onClick={() => {
-                      setCategoryFilter(tab.id);
-                      searchParams.set("category", tab.id);
+                      setCategoryFilter("all");
+                      searchParams.delete("category");
                       setSearchParams(searchParams);
                     }}
-                    className={`px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
-                      activeCategory === tab.id
+                    className={`min-h-[40px] px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
+                      activeCategory === "all"
                         ? "bg-[#0F0E0D] text-[#FAF7F2]"
                         : "bg-[#F3EDE2] text-[#1C1917] hover:bg-[#E7DEC9]"
                     }`}
                   >
-                    {tab.label}
+                    {t("allKaftans")}
                   </button>
-                ))}
+                  {populatedCategoryTabs.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setCategoryFilter(tab.id);
+                        searchParams.set("category", tab.id);
+                        setSearchParams(searchParams);
+                      }}
+                      className={`min-h-[40px] px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
+                        activeCategory === tab.id
+                          ? "bg-[#0F0E0D] text-[#FAF7F2]"
+                          : "bg-[#F3EDE2] text-[#1C1917] hover:bg-[#E7DEC9]"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs tracking-[0.14em] uppercase text-[#6B6257] tabular-nums">
+                  Showing {visibleProducts.length} of {products.length} {products.length === 1 ? "Kaftan Creation" : "Kaftan Creations"}
+                </p>
               </div>
             ) : (
-              <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-4">
                 <Link
                   to={localizePath("/kaftans")}
                   className="text-xs tracking-[0.14em] uppercase text-[#9C7E52] border-b border-[#9C7E52] pb-0.5 hover:text-[#141210]"
@@ -251,13 +268,13 @@ export const KaftanCollectionPage: React.FC<{ mode?: "all" | "category" }> = ({ 
                   ← {t("allKaftans")}
                 </Link>
                 <p className="text-xs tracking-[0.14em] uppercase text-[#6B6257] tabular-nums">
-                  {products.length} {products.length === 1 ? "Creation" : "Creations"}
+                  Showing {visibleProducts.length} of {products.length} {products.length === 1 ? "Kaftan Creation" : "Kaftan Creations"}
                 </p>
               </div>
             )}
 
             <div className="flex flex-wrap items-center gap-4">
-              <div className="relative min-w-[210px] sm:min-w-[240px]">
+              <div className="relative w-full sm:w-[240px]">
                 <Search className="w-3.5 h-3.5 text-[#6B6257] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
@@ -380,12 +397,12 @@ export const KaftanCollectionPage: React.FC<{ mode?: "all" | "category" }> = ({ 
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="space-y-3 animate-pulse">
                 <div className="aspect-[3/4] bg-[#EAE2D3]" />
-                <div className="h-4 bg-[#EAE2D3] w-3/4" />
-                <div className="h-3 bg-[#EAE2D3] w-1/2" />
+                <div className="h-4 bg-[#EAE2D3] w-3/4 mx-auto" />
+                <div className="h-3 bg-[#EAE2D3] w-1/2 mx-auto" />
               </div>
             ))}
           </div>
@@ -410,11 +427,32 @@ export const KaftanCollectionPage: React.FC<{ mode?: "all" | "category" }> = ({ 
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-12">
-            {products.map((product) => (
-              <ProductCard key={product.slug} product={product} variant="kaftan" />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
+              {visibleProducts.map((product) => (
+                <ProductCard key={product.slug} product={product} variant="kaftan" />
+              ))}
+            </div>
+
+            {products.length > visibleCount && (
+              <div className="mt-14 pt-8 border-t border-[#141210]/10 flex flex-wrap items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                  className="px-8 py-3.5 text-xs tracking-[0.18em] uppercase bg-[#0F0E0D] text-[#FAF7F2] hover:bg-[#1C1917] transition-colors cursor-pointer"
+                >
+                  Load More Creations ({products.length - visibleCount} Remaining)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(products.length)}
+                  className="px-7 py-3.5 text-xs tracking-[0.18em] uppercase border border-[#141210]/25 text-[#141210] hover:border-[#141210] transition-colors cursor-pointer"
+                >
+                  View All ({products.length})
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         {/* Kaftan Atelier Films Showcase (Uploaded Motion Studies with Lazy Poster Thumbnails) */}

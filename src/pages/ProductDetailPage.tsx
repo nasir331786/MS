@@ -112,9 +112,9 @@ export const ProductDetailPage: React.FC = () => {
       (p) => p.slug !== product.slug && p.collectionType === product.collectionType
     );
     const sameCat = sameType.filter((p) => p.category === product.category);
-    if (sameCat.length >= 4) return sameCat.slice(0, 4);
+    if (sameCat.length >= 3) return sameCat.slice(0, 3);
     const rest = sameType.filter((p) => p.category !== product.category);
-    return [...sameCat, ...rest].slice(0, 4);
+    return [...sameCat, ...rest].slice(0, 3);
   }, [product, storefront]);
 
   if (!product) {
@@ -251,7 +251,7 @@ export const ProductDetailPage: React.FC = () => {
                 src={product.images[activeImageIdx] || product.images[0]}
                 alt={product.imageAlts?.[activeImageIdx] || `${product.name} — ${product.angleLabels?.[activeImageIdx] || `view ${activeImageIdx + 1}`}`}
                 loading="eager"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
               />
             </button>
             <button
@@ -310,7 +310,7 @@ export const ProductDetailPage: React.FC = () => {
                     <SafeImage
                       src={img}
                       alt={product.imageAlts?.[i] || `${product.name} thumbnail ${i + 1}`}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-top"
                     />
                   </div>
                   {product.angleLabels?.[i] && (
@@ -683,7 +683,7 @@ export const ProductDetailPage: React.FC = () => {
           <h2 className="font-serif text-3xl text-[#141210] mb-8">
             {isKaftan ? t("relatedKaftans") : t("relatedAbayas")}
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
             {relatedProducts.map((rp) => (
               <ProductCard key={rp.slug} product={rp} variant={isKaftan ? "kaftan" : "abaya"} />
             ))}

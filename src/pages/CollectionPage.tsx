@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { Search, X } from "lucide-react";
 import { useStore } from "../context/StoreContext";
@@ -6,6 +6,8 @@ import { SeoManager } from "../components/SeoManager";
 import { ProductCard } from "../components/ProductCard";
 import { CampaignPosterBanner } from "../components/CampaignPosterBanner";
 import type { AbayaCategory } from "../types";
+
+const PAGE_SIZE = 12;
 
 export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = ({ mode = "all" }) => {
   const { slug } = useParams<{ slug?: string }>();
@@ -19,6 +21,7 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
   const [priceBand, setPriceBand] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("curated");
+  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
   const activeCategory = mode === "category" && slug ? slug : categoryFilter;
   const hasRealSalesData = Boolean(storefront?.hasRealSalesData);
@@ -61,6 +64,9 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
           p.fabric.toLowerCase().includes(q)
       );
     }
+    if (sortBy === "newest") {
+      list.sort((a, b) => Number(b.isNewArrival) - Number(a.isNewArrival) || b.id - a.id);
+    }
     if (sortBy === "price_asc") list.sort((a, b) => a.priceUsd - b.priceUsd);
     if (sortBy === "price_desc") list.sort((a, b) => b.priceUsd - a.priceUsd);
     if (sortBy === "bestsellers" && hasRealSalesData) {
@@ -78,6 +84,12 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
     sortBy,
     hasRealSalesData,
   ]);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [mode, activeCategory, availabilityFilter, colourFilter, priceBand, searchQuery, sortBy]);
+
+  const visibleProducts = useMemo(() => products.slice(0, visibleCount), [products, visibleCount]);
 
   const availablePrimaryColours = useMemo(() => {
     const set = new Set<string>();
@@ -117,6 +129,7 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
 
   const sortOptions = [
     { id: "curated", label: t("sortCurated") },
+    { id: "newest", label: t("sortNewest") },
     ...(hasRealSalesData ? [{ id: "bestsellers", label: "Bestsellers" }] : []),
     { id: "price_asc", label: t("sortPriceAsc") },
     { id: "price_desc", label: t("sortPriceDesc") },
@@ -147,6 +160,7 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
       <CampaignPosterBanner
         as="h1"
         priority
+        layout="editorial-split"
         banner={
           matchedBanner
             ? {
@@ -169,7 +183,6 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
           mobileImage: "/src/assets/images/hero_main_mobile_1796655988807.jpg",
           alt: `${pageTitle} by MAISON SHAMIMA`,
         }}
-        heightClass="min-h-[320px] sm:min-h-[400px]"
       />
 
       <div className="max-w-[1440px] mx-auto px-6 sm:px-10 py-10 lg:py-16">
@@ -177,35 +190,40 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
         <div className="space-y-5 pb-8 mb-10 border-b border-[#141210]/10">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             {mode !== "category" ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {categoryTabs.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setCategoryFilter(tab.id);
-                      if (tab.id === "all") searchParams.delete("category");
-                      else searchParams.set("category", tab.id);
-                      setSearchParams(searchParams);
-                    }}
-                    className={`min-h-[40px] px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
-                      activeCategory === tab.id
-                        ? "bg-[#0F0E0D] text-[#FAF7F2]"
-                        : "bg-[#F3EDE2] text-[#1C1917] hover:bg-[#E7DEC9]"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {categoryTabs.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setCategoryFilter(tab.id);
+                        if (tab.id === "all") searchParams.delete("category");
+                        else searchParams.set("category", tab.id);
+                        setSearchParams(searchParams);
+                      }}
+                      className={`min-h-[40px] px-4 py-2 text-xs tracking-[0.12em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
+                        activeCategory === tab.id
+                          ? "bg-[#0F0E0D] text-[#FAF7F2]"
+                          : "bg-[#F3EDE2] text-[#1C1917] hover:bg-[#E7DEC9]"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs tracking-[0.14em] uppercase text-[#6B6257] tabular-nums">
+                  Showing {visibleProducts.length} of {products.length} {products.length === 1 ? "Creation" : "Creations"}
+                </p>
               </div>
             ) : (
               <p className="text-xs tracking-[0.14em] uppercase text-[#6B6257] tabular-nums">
-                {products.length} {products.length === 1 ? "Creation" : "Creations"}
+                Showing {visibleProducts.length} of {products.length} {products.length === 1 ? "Creation" : "Creations"}
               </p>
             )}
 
             <div className="flex flex-wrap items-center gap-4">
-              <div className="relative min-w-[210px] sm:min-w-[240px]">
+              <div className="relative w-full sm:w-[240px]">
                 <Search className="w-3.5 h-3.5 text-[#6B6257] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="search"
@@ -326,11 +344,12 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
               <div key={i} className="space-y-3 animate-pulse">
                 <div className="aspect-[3/4] bg-[#F3EDE2]" />
-                <div className="h-4 bg-[#F3EDE2] w-3/4" />
+                <div className="h-4 bg-[#F3EDE2] w-3/4 mx-auto" />
+                <div className="h-3 bg-[#F3EDE2] w-1/3 mx-auto" />
               </div>
             ))}
           </div>
@@ -346,11 +365,32 @@ export const CollectionPage: React.FC<{ mode?: "all" | "new" | "category" }> = (
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-12">
-            {products.map((product) => (
-              <ProductCard key={product.slug} product={product} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12 lg:gap-x-10 lg:gap-y-14">
+              {visibleProducts.map((product) => (
+                <ProductCard key={product.slug} product={product} />
+              ))}
+            </div>
+
+            {products.length > visibleCount && (
+              <div className="mt-14 pt-8 border-t border-[#141210]/10 flex flex-wrap items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                  className="px-8 py-3.5 text-xs tracking-[0.18em] uppercase bg-[#0F0E0D] text-[#FAF7F2] hover:bg-[#1C1917] transition-colors cursor-pointer"
+                >
+                  Load More Creations ({products.length - visibleCount} Remaining)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(products.length)}
+                  className="px-7 py-3.5 text-xs tracking-[0.18em] uppercase border border-[#141210]/25 text-[#141210] hover:border-[#141210] transition-colors cursor-pointer"
+                >
+                  View All ({products.length})
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
